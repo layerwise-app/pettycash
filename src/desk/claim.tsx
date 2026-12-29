@@ -17,7 +17,7 @@ import type { Change, Expense, Facts } from '~/core/types';
 import { useDesk } from './context';
 import { DoublePair, LineReceipt } from './receipt';
 import { ClaimStub, LineRow, RuleNote, Stack, Total, Trace, whereIs } from './sheets';
-import { Dialog, Field, Go, holdSheet, useRun } from './ui';
+import { Dialog, Field, Go, holdSheet, SendKeys, useRun } from './ui';
 
 export function ClaimView() {
   const { book, me, now, place, go } = useDesk();
@@ -216,10 +216,10 @@ export function SendBack({
           Only this line goes back. The rest of the claim stays where it is, and {who} gets your words by email.
         </p>
         <Field label='What should they fix?'>
-          <textarea autoFocus required maxLength={300} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <textarea required maxLength={300} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
         <button className='btn btn-main' disabled={busy || !reason.trim()}>
-          {busy ? 'Sending…' : 'Send this line back'}
+          {busy ? 'Sending…' : 'Send this line back'} <SendKeys />
         </button>
       </form>
     </Dialog>

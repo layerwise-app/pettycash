@@ -300,6 +300,13 @@
     inset: 0;
     border: 1.5px solid var(--print);
   }
+  /* On a pile, every sheet is bound at the left. */
+  .stack.on-pile {
+    margin: 0;
+  }
+  .on-pile > .under {
+    left: calc(var(--edge) * -1);
+  }
   .sheet {
     position: relative;
     border: 1.5px solid var(--print);
@@ -641,6 +648,30 @@
     transform-origin: 0 0;
     user-select: none;
     -webkit-user-drag: none;
+  }
+  /* Stands where the photo will be: loading, or what to do when it doesn't come. */
+  .photo-status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 12px;
+    padding: 16px;
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .photo-status .btn:not(:hover) {
+    background: var(--white-sheet);
+    color: var(--print);
+  }
+  .photo-status .btn:hover {
+    border-color: #fff;
+  }
+  .photo-status :focus-visible {
+    outline-color: #fff;
   }
   .viewer-tools {
     position: absolute;

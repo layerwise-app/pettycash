@@ -118,7 +118,13 @@ export function Dialog({
   const id = useId();
   useEffect(() => {
     const dialog = ref.current;
-    if (open && !dialog?.open) dialog?.showModal();
+    if (open && dialog && !dialog.open) {
+      dialog.showModal();
+      // The browser picks Close, the first thing in the window. The first field is where work starts.
+      dialog
+        .querySelector<HTMLElement>(':is(input, textarea, select):not(:disabled, [type=hidden], [type=file])')
+        ?.focus({ preventScroll: true });
+    }
     if (!open && dialog?.open) dialog.close();
   }, [open]);
   if (!open) return null;
@@ -127,8 +133,17 @@ export function Dialog({
       ref={ref}
       aria-labelledby={id}
       className={cx('dialog', wide && 'dialog-wide')}
-      onClose={onClose}
+      // React also passes on the close of a window inside this one.
+      onClose={(event) => event.target === ref.current && onClose()}
       onClick={(event) => event.target === ref.current && onClose()}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey) || event.repeat) return;
+        const target = event.target as HTMLElement;
+        // A window can hold another one, and only the one in use sends.
+        if (target.closest('dialog') !== ref.current) return;
+        event.preventDefault();
+        target.closest('form')?.querySelector<HTMLButtonElement>('button:not([type=button])')?.click();
+      }}
     >
       <div className='mb-4 flex items-start justify-between gap-4'>
         <h2 id={id} className='part-title pt-2'>
@@ -141,6 +156,12 @@ export function Dialog({
       {children}
     </dialog>
   );
+}
+
+/** The keys that send a form from inside a field. */
+export function SendKeys() {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  return <span className='key-hint'>{mac ? '⌘' : 'Ctrl'} Enter</span>;
 }
 
 /** Runs 1 action at a time and says what happened. */

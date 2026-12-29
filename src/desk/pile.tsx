@@ -4,7 +4,7 @@ import { longDay, since } from '~/core/dates';
 import { plural } from '~/core/text';
 import { LinePanel, SendBack } from './claim';
 import { useDesk } from './context';
-import { Thumb, useReceipt } from './receipt';
+import { PhotoStatus, Thumb, usePhoto, useReceipt } from './receipt';
 import { ClaimStub, LineRow, RuleNote, Stack, Total } from './sheets';
 import { cx, Dialog, Go, Sum, holdSheet, useRun } from './ui';
 
@@ -161,7 +161,7 @@ export function Pile() {
               key={i}
               aria-hidden='true'
               className='pile-under on-yellow'
-              style={{ bottom: i * 5 - 1, left: 3 + (deep - i) * 1.5 * (i % 2 ? 1 : -0.4), right: 6 + (deep - i) * (i % 2 ? 0.4 : 1.6) }}
+              style={{ bottom: i * 5 - 1, right: 6 + (deep - i) * (i % 2 ? 0.4 : 1.6) }}
             />
           ))}
           {pull ? (
@@ -197,7 +197,7 @@ export function Pile() {
               if (Math.abs(pull) > 8) e.stopPropagation();
             }}
           >
-            <Stack sheet='yellow' ref={sheet} className={sorted.length > 1 ? '!m-0' : undefined}>
+            <Stack sheet='yellow' ref={sheet} className={sorted.length > 1 ? 'on-pile' : undefined}>
               <ClaimStub claim={top.claim} lines={top.lines} />
               <div className='perforation' />
               <div className='page grid gap-4'>
@@ -300,8 +300,7 @@ export function Pile() {
 }
 
 function PaperStrip({ id, onOpen, shop }: { id: string; onOpen: () => void; shop: string }) {
-  const url = useReceipt(id);
-  const [ready, setReady] = useState(false);
+  const photo = usePhoto(useReceipt(id));
   const { book } = useDesk();
   if (book.receipts.find((r) => r.id === id)?.type === 'application/pdf')
     return (
@@ -310,17 +309,25 @@ function PaperStrip({ id, onOpen, shop }: { id: string; onOpen: () => void; shop
       </button>
     );
   return (
-    <button type='button' className='block h-44 w-full overflow-hidden border-[1.5px] border-[var(--print)] bg-[#2b2a26]' onClick={onOpen}>
-      {url ? (
-        <img
-          src={url}
-          alt={`Receipt from ${shop}. Open it large.`}
-          onLoad={() => setReady(true)}
-          className={cx('h-full w-full object-cover', !ready && 'invisible h-0')}
-        />
-      ) : null}
-      {ready ? null : <span className='grid h-full place-items-center font-semibold text-white'>Getting the receipt…</span>}
-    </button>
+    <div className='relative h-44 w-full border-[1.5px] border-[var(--print)] bg-[#2b2a26]'>
+      <button
+        type='button'
+        aria-label={`Receipt from ${shop}. Open it large.`}
+        className='block h-full w-full overflow-hidden'
+        disabled={photo.trouble}
+        onClick={onOpen}
+      >
+        {photo.img ? (
+          <img
+            {...photo.img}
+            key={photo.img.key}
+            alt=''
+            className={cx('h-full w-full object-cover', !photo.ready && 'invisible')}
+          />
+        ) : null}
+      </button>
+      <PhotoStatus photo={photo} />
+    </div>
   );
 }
 

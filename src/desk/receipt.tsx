@@ -21,9 +21,69 @@ export function useReceipt(receiptId: string | null, small = false) {
   return found?.id === receiptId ? found.url : undefined;
 }
 
+/**
+ * Loads a photo, and tries once more by itself when the connection drops.
+ * After that it is up to the person: `again` starts over.
+ */
+export function usePhoto(url: string | null | undefined) {
+  const fresh = { url, tries: 0, at: 'loading' as 'loading' | 'waiting' | 'ready' | 'broken' };
+  const [kept, setKept] = useState(fresh);
+  const { tries, at } = kept.url === url ? kept : fresh;
+  useEffect(() => {
+    if (at !== 'waiting') return;
+    const timer = setTimeout(() => setKept({ url, tries: tries + 1, at: 'loading' }), 1000);
+    return () => clearTimeout(timer);
+  }, [url, tries, at]);
+  return {
+    gone: url === null,
+    ready: at === 'ready',
+    broken: at === 'broken',
+    /** True from the first message until the photo is there, so the button keeps the focus. */
+    trouble: at === 'broken' || (tries > 1 && at !== 'ready'),
+    again: () => at === 'broken' && setKept({ url, tries: tries + 1, at: 'loading' }),
+    /** Null while there is nothing to load. The key makes each try a new request. */
+    img:
+      url && (at === 'loading' || at === 'ready')
+        ? {
+            key: `${url} ${tries}`,
+            src: url,
+            onLoad: () => setKept({ url, tries, at: 'ready' }),
+            onError: () => setKept({ url, tries, at: tries % 2 ? 'broken' : 'waiting' })
+          }
+        : null
+  };
+}
+
+/** What stands in a photo's place until it is there. */
+export function PhotoStatus({ photo }: { photo: ReturnType<typeof usePhoto> }) {
+  if (photo.ready) return null;
+  return (
+    <div
+      role='status'
+      className={cx(
+        'photo-status',
+        !photo.trouble && 'pointer-events-none'
+      )}
+    >
+      {photo.gone ? (
+        <p>This photo is no longer in this browser.</p>
+      ) : photo.trouble ? (
+        <>
+          <p>The photo didn’t load. Check your connection and try again.</p>
+          <button type='button' className='btn' aria-disabled={!photo.broken} onClick={photo.again}>
+            {photo.broken ? 'Try again' : 'Trying again…'}
+          </button>
+        </>
+      ) : (
+        <p>Getting the receipt…</p>
+      )}
+    </div>
+  );
+}
+
 export function Thumb({ line, className }: { line: Expense; className?: string }) {
   const { book } = useDesk();
-  const url = useReceipt(line.receiptId, true);
+  const { img } = usePhoto(useReceipt(line.receiptId, true));
   const pdf = book.receipts.find((r) => r.id === line.receiptId)?.type === 'application/pdf';
   if (!line.receiptId) return null;
   if (pdf)
@@ -32,8 +92,8 @@ export function Thumb({ line, className }: { line: Expense; className?: string }
         PDF
       </span>
     );
-  return url ? (
-    <img src={url} alt='' width={46} height={60} loading='lazy' className={cx('thumb', className)} />
+  return img ? (
+    <img {...img} key={img.key} alt='' width={46} height={60} loading='lazy' className={cx('thumb', className)} />
   ) : (
     <span className={cx('thumb', className)} />
   );
@@ -53,13 +113,10 @@ export function Viewer({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ s: 1, x: 0, y: 0 });
-  const [broken, setBroken] = useState(false);
-  const [ready, setReady] = useState(false);
+  const photo = usePhoto(url);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   useEffect(() => {
     setView({ s: 1, x: 0, y: 0 });
-    setBroken(false);
-    setReady(false);
   }, [url]);
 
   const zoom = (by: number, at?: { x: number; y: number }) =>
@@ -97,13 +154,14 @@ export function Viewer({
     <div
       ref={box}
       className={cx('viewer', className)}
-      style={{ cursor: view.s > 1 ? 'grab' : 'zoom-in' }}
+      style={{ cursor: !photo.ready ? undefined : view.s > 1 ? 'grab' : 'zoom-in' }}
       onDoubleClick={(e) => {
+        if (!photo.ready) return;
         const b = box.current!.getBoundingClientRect();
         zoom(view.s > 1 ? 0.01 : 2.6, { x: e.clientX - b.left, y: e.clientY - b.top });
       }}
       onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return;
+        if (!photo.ready || (e.target as HTMLElement).closest('button')) return;
         fingers.current.set(e.pointerId, inside(e));
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
@@ -124,37 +182,29 @@ export function Viewer({
       onPointerUp={(e) => fingers.current.delete(e.pointerId)}
       onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
     >
-      {url && !broken ? (
-        <>
-          <img
-            src={url}
-            alt={alt}
-            draggable={false}
-            onError={() => setBroken(true)}
-            onLoad={() => setReady(true)}
-            style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
-          />
-          {ready ? null : (
-            <p className='absolute inset-0 grid place-items-center font-semibold text-white'>Getting the receipt…</p>
-          )}
-          <div className='viewer-tools'>
-            {view.s > 1 ? (
-              <button type='button' aria-label='Zoom out' onClick={() => zoom(0.5)}>
-                −
-              </button>
-            ) : null}
-            <button type='button' aria-label='Zoom in' onClick={() => zoom(1.8)}>
-              +
+      {photo.img ? (
+        <img
+          {...photo.img}
+          key={photo.img.key}
+          alt={alt}
+          draggable={false}
+          className={photo.ready ? undefined : 'invisible'}
+          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
+        />
+      ) : null}
+      <PhotoStatus photo={photo} />
+      {photo.ready ? (
+        <div className='viewer-tools'>
+          {view.s > 1 ? (
+            <button type='button' aria-label='Zoom out' onClick={() => zoom(0.5)}>
+              −
             </button>
-          </div>
-        </>
-      ) : (
-        <p className='grid h-full place-items-center p-6 text-center font-semibold text-white'>
-          {url === undefined
-            ? 'Getting the receipt…'
-            : 'The receipt didn’t load. Check your connection and open the line again.'}
-        </p>
-      )}
+          ) : null}
+          <button type='button' aria-label='Zoom in' onClick={() => zoom(1.8)}>
+            +
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
