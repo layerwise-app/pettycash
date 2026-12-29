@@ -1,5 +1,6 @@
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getRequestUrl } from '@tanstack/react-start/server';
+import { petty } from '~/petty.config';
 
 type Site = {
   name: string;
@@ -23,11 +24,11 @@ type Site = {
 
 /** What search engines and link previews read about this site. */
 export const site: Site = {
-  name: 'My App',
-  description: 'Built with Layerwise',
+  name: petty.name,
+  description: petty.description,
   url: '',
-  image: '',
-  imageAlt: '',
+  image: '/og-image.png',
+  imageAlt: 'A photographed diner receipt on a stack of white, yellow, and pink sheets',
   googleSiteVerification: ''
 };
 

@@ -1,135 +1,90 @@
-import { useState } from 'react';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMutation } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { PaperPage } from '~/components/paper';
+import { Field } from '~/desk/ui';
 import { track } from '~/lib/analytics';
 import { authClient } from '~/lib/auth-client';
-import { Button } from '~/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '~/components/ui/card';
-import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
+import { inside } from '~/lib/inside';
 import { seo } from '~/utils/seo';
 
 export const Route = createFileRoute('/sign-up')({
-  head: () => seo({ title: 'Create an account', noindex: true }),
-  component: SignUpPage
+  validateSearch: (search: Record<string, unknown>): { to?: string; email?: string } => ({
+    to: inside(search.to),
+    email: typeof search.email === 'string' ? search.email : undefined
+  }),
+  head: () => seo({ title: 'Start your company', noindex: true }),
+  component: SignUp
 });
 
-function SignUpPage() {
+function SignUp() {
   const navigate = useNavigate();
+  const { to, email: invited } = Route.useSearch();
+  const joining = to?.startsWith('/join/');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(invited ?? '');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const passwordsMatch = password === confirmPassword;
-
   const signUp = useMutation({
     mutationFn: async () => {
-      const { error } = await authClient.signUp.email({
-        name,
-        email,
-        password
-      });
-      if (error) throw new Error(error.message ?? 'Failed to create account');
+      const { error } = await authClient.signUp.email({ name, email, password });
+      if (error)
+        throw new Error(
+          error.code === 'USER_ALREADY_EXISTS' || error.status === 422
+            ? 'There is already an account with this email. Sign in instead.'
+            : (error.message ?? 'The account wasn’t made. Try again.')
+        );
+      // The account stands, also when this email doesn't go out.
+      const sent = await authClient.emailOtp
+        .sendVerificationOtp({ email, type: 'email-verification' })
+        .then((r) => !r.error)
+        .catch(() => false);
+      return sent;
     },
-    onSuccess: () => {
+    onSuccess: (sent) => {
       track('signup_completed', { method: 'password' });
-      return navigate({ to: '/dashboard' });
+      return navigate({ to: '/confirm-email', search: { to, sent: sent ? 'yes' : 'no' } });
     }
   });
-
   return (
-    <div className='flex min-h-svh items-center justify-center p-4'>
-      <Card className='w-full max-w-sm'>
-        <CardHeader>
-          <CardTitle>Create an account</CardTitle>
-          <CardDescription>
-            Sign up with your email and password.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            className='flex flex-col gap-4'
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!passwordsMatch) return;
-              signUp.mutate();
-            }}
-          >
-            <div className='flex flex-col gap-2'>
-              <Label htmlFor='name'>Name</Label>
-              <Input
-                id='name'
-                autoComplete='name'
-                required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </div>
-            <div className='flex flex-col gap-2'>
-              <Label htmlFor='email'>Email</Label>
-              <Input
-                id='email'
-                type='email'
-                autoComplete='email'
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </div>
-            <div className='flex flex-col gap-2'>
-              <Label htmlFor='password'>Password</Label>
-              <Input
-                id='password'
-                type='password'
-                autoComplete='new-password'
-                minLength={8}
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </div>
-            <div className='flex flex-col gap-2'>
-              <Label htmlFor='confirm-password'>Confirm password</Label>
-              <Input
-                id='confirm-password'
-                type='password'
-                autoComplete='new-password'
-                minLength={8}
-                required
-                aria-invalid={confirmPassword ? !passwordsMatch : undefined}
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-              {confirmPassword && !passwordsMatch ? (
-                <p className='text-sm text-destructive'>
-                  Passwords do not match.
-                </p>
-              ) : null}
-            </div>
-            {signUp.error ? (
-              <p className='text-sm text-destructive'>{signUp.error.message}</p>
-            ) : null}
-            <Button
-              type='submit'
-              disabled={!passwordsMatch || signUp.isPending}
-            >
-              {signUp.isPending ? 'Creating account…' : 'Create account'}
-            </Button>
-            <p className='text-center text-sm text-muted-foreground'>
-              Already have an account?{' '}
-              <Link to='/sign-in' className='underline'>
-                Sign in
-              </Link>
-            </p>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <PaperPage
+      title={joining ? 'Make your account' : 'Start your company'}
+      foot={
+        <p>
+          Already have an account?{' '}
+          <Link to='/sign-in' search={{ to }} className='words'>
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      <form
+        className='grid gap-5'
+        onSubmit={(e) => {
+          e.preventDefault();
+          signUp.mutate();
+        }}
+      >
+        {joining ? null : (
+          <p>Your account gets its own company, and you’re its owner. You invite the others from Settings.</p>
+        )}
+        <Field label='Your name'>
+          <input autoComplete='name' required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label='Email'>
+          <input type='email' autoComplete='email' required value={email} readOnly={!!invited} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field label='Password' hint='8 characters or more'>
+          <input type='password' autoComplete='new-password' required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        {signUp.error ? (
+          <p role='alert' className='wrong'>
+            {signUp.error.message}
+          </p>
+        ) : null}
+        <button className='btn btn-main' disabled={signUp.isPending}>
+          {signUp.isPending ? 'Making your account…' : 'Make the account'}
+        </button>
+      </form>
+    </PaperPage>
   );
 }

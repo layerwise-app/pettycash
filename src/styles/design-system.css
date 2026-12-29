@@ -1,84 +1,59 @@
 /*
- * Design system: colors, fonts, spacing, radius, and shadows for this project.
- * Managed by Layerwise when the project uses a team design system; updates
- * replace this file. Put project-specific overrides in app.css.
+ * Petty Cash: a carbon copy book.
+ *
+ * White is yours, yellow is with your manager, pink is with the bookkeeper.
+ * Black is printed. Blue is what a person writes. Red is only for what is
+ * wrong. Paper has square corners, crisp rules, and no gradients.
+ *
+ * `src/petty.config.ts` sets the colors and fonts again on every page, so
+ * change them there. These are the same values for tools that read CSS.
  */
 
-@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/hepta-slab';
+@import '@fontsource-variable/libre-franklin';
 
 :root {
-  --font-body: 'Outfit Variable', sans-serif;
-  --font-display: 'Outfit Variable', sans-serif;
+  --desk: #d5d9d4;
+  --white-sheet: #ffffff;
+  --yellow-sheet: #ffe669;
+  --pink-sheet: #ffbfd0;
+  --print: #14130f;
+  --hint: #4a463d;
+  --pen: #1238c8;
+  --wrong: #ad001d;
+
+  --font-body: 'Libre Franklin Variable', 'Franklin Gothic Medium', Arial,
+    sans-serif;
+  --font-display: 'Hepta Slab Variable', 'Rockwell', Georgia, serif;
   --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-size: 1rem;
-  --font-weight-body: 400;
-  --font-weight-heading: 600;
+  --font-weight-body: 430;
+  --font-weight-heading: 700;
   --letter-spacing: 0em;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(50% 0.134 242.749);
-  --primary-foreground: #fff;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --spacing: 0.25rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(50% 0.134 242.749);
-  --sidebar-primary-foreground: #fff;
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(74.6% 0.16 232.661);
-  --primary-foreground: oklch(29.3% 0.066 243.157);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(74.6% 0.16 232.661);
-  --sidebar-primary-foreground: oklch(29.3% 0.066 243.157);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--desk);
+  --foreground: var(--print);
+  --card: var(--white-sheet);
+  --card-foreground: var(--print);
+  --popover: var(--white-sheet);
+  --popover-foreground: var(--print);
+  --primary: var(--print);
+  --primary-foreground: var(--white-sheet);
+  --secondary: var(--white-sheet);
+  --secondary-foreground: var(--print);
+  --muted: var(--desk);
+  --muted-foreground: var(--hint);
+  --accent: var(--yellow-sheet);
+  --accent-foreground: var(--print);
+  --destructive: var(--wrong);
+  --border: var(--print);
+  --input: var(--print);
+  --ring: var(--pen);
+  --chart-1: var(--print);
+  --chart-2: var(--yellow-sheet);
+  --chart-3: var(--pink-sheet);
+  --chart-4: var(--hint);
+  --chart-5: var(--pen);
+  --radius: 0rem;
+  --spacing: 0.25rem;
 }
